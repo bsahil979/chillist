@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
-import { categories, units } from "../shared/inventory";
+import { categories, limits, units } from "../shared/inventory";
 export default function Editor({ item, remove, busy, error, close, save }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -47,7 +47,7 @@ export default function Editor({ item, remove, busy, error, close, save }) {
               <input
                 required
                 name="name"
-                maxLength={60}
+                maxLength={limits.nameLength}
                 pattern=".*\S.*"
                 placeholder="e.g. Blueberries"
                 defaultValue={item.name}
@@ -60,11 +60,15 @@ export default function Editor({ item, remove, busy, error, close, save }) {
                   type="number"
                   name="quantity"
                   required
-                  min="0.001"
-                  max="99999"
+                  min={limits.minQuantity}
+                  max={limits.maxQuantity}
                   step="any"
                   defaultValue={item.quantity ?? 1}
+                  aria-describedby="quantity-help"
                 />
+                <small id="quantity-help">
+                  Enter {limits.minQuantity} to {limits.maxQuantity}.
+                </small>
               </label>
               <label>
                 Unit

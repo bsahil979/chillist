@@ -10,7 +10,7 @@ import {
   ArrowUpDown,
   Clock3,
 } from "lucide-react";
-import { daysLeft, status, dateKey } from "../shared/inventory";
+import { daysLeft, status, dateKey, soonDays } from "../shared/inventory";
 import Editor from "./Editor";
 import "./style.css";
 
@@ -55,9 +55,14 @@ async function request(method = "GET", id = "", data) {
   });
   if (response.status === 204) return;
   const result = await response.json();
-  if (!response.ok) throw Error(result.error);
+  if (!response.ok) {
+    const error = new Error(result.error);
+    error.status = response.status;
+    throw error;
+  }
   return result;
 }
+const badgeColors = { Expired: "red", "Use soon": "amber", Fresh: "green" };
 function ItemRow({ item, open }) {
   const d = item.days;
   const label =
@@ -88,11 +93,7 @@ function ItemRow({ item, open }) {
         })}
       </time>
       <div>
-        <span
-          className={"badge " + (d < 0 ? "red" : d <= 3 ? "amber" : "green")}
-        >
-          {label}
-        </span>
+        <span className={"badge " + badgeColors[status(d)]}>{label}</span>
       </div>
       <div className="actions">
         <button aria-label={"Edit " + item.name} onClick={() => open({ item })}>
@@ -115,6 +116,7 @@ function App() {
   const [error, setError] = useState("");
   const [modal, setModal] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All items");
   const [sort, setSort] = useState("Expiry date");
@@ -139,6 +141,7 @@ function App() {
     setFilter("All items");
   }
   async function save(data) {
+    setNotice("");
     setBusy(true);
     setError("");
     const { item, remove } = modal;
@@ -155,7 +158,19 @@ function App() {
       if (!remove) reset();
       setModal(null);
     } catch (e) {
-      setError(e.message || "Could not save changes.");
+      if (item._id && e.status === 404) {
+        setModal(null);
+        setNotice(
+          `${item.name} was already removed. The list has been refreshed.`,
+        );
+        await load();
+      } else {
+        setError(
+          e.status
+            ? e.message
+            : "Could not save changes. Check your connection and try again.",
+        );
+      }
     } finally {
       setBusy(false);
     }
@@ -208,8 +223,8 @@ function App() {
                     ? soon +
                       " " +
                       (soon === 1 ? "item expires" : "items expire") +
-                      " within 3 days"
-                    : "No items expiring within 3 days"}
+                      ` within ${soonDays} days`
+                    : `No items expiring within ${soonDays} days`}
             </p>
           </div>
           <img src="/groceries.svg" alt="" />
@@ -262,6 +277,12 @@ function App() {
             </label>
           </div>
         </div>
+        {notice && !loading && !error && (
+          <p className="notice" role="status">
+            {notice}
+            <button onClick={() => setNotice("")}>Dismiss</button>
+          </p>
+        )}
         <section className="list" aria-label="Inventory">
           <div className="entry columns">
             <span>Item</span>

@@ -1,4 +1,24 @@
 @import "@fontsource-variable/dm-sans/index.css";
+#quantity-help {
+  display: none;
+}
+form input:user-invalid {
+  border-color: #b23541;
+}
+input:user-invalid + #quantity-help {
+  display: block;
+  color: #a32026;
+}
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  background: #fff2d3;
+}
 * {
   box-sizing: border-box;
 }

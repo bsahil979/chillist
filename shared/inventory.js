@@ -7,6 +7,12 @@ export const categories = [
   "Other",
 ];
 export const units = ["pcs", "g", "kg", "ml", "L", "packs", "cups"];
+export const limits = {
+  nameLength: 60,
+  minQuantity: 0.001,
+  maxQuantity: 99999,
+};
+export const soonDays = 3;
 export function dateKey(d = new Date()) {
   return [
     d.getFullYear(),
@@ -19,5 +25,5 @@ export function daysLeft(expiry, today = dateKey()) {
   return (Date.parse(expiry) - Date.parse(today)) / 86400000;
 }
 export function status(days) {
-  return days < 0 ? "Expired" : days <= 3 ? "Use soon" : "Fresh";
+  return days < 0 ? "Expired" : days <= soonDays ? "Use soon" : "Fresh";
 }

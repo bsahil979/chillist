@@ -76,3 +76,28 @@ test("reject malformed requests", async () => {
   await api.post(path).type("json").send("{").expect(400);
   await api.delete(path + "/bad").expect(400);
 });
+test("return actionable errors and accept inclusive quantity limits", async () => {
+  for (const quantity of [0.001, 99999]) {
+    const { body } = await api
+      .post(path)
+      .send({ ...milk, quantity })
+      .expect(201);
+    await api.delete(path + "/" + body._id).expect(204);
+  }
+  await api
+    .post(path)
+    .send({ ...milk, quantity: 100000 })
+    .expect(400, { error: "Enter a quantity between 0.001 and 99999." });
+  await api
+    .post(path)
+    .send({ ...milk, name: "a".repeat(61) })
+    .expect(400, { error: "Enter an item name of 1 to 60 characters." });
+  await api
+    .post(path)
+    .send({ ...milk, expiry: "2025-02-29" })
+    .expect(400, { error: "Enter a valid expiry date." });
+  await api
+    .post(path)
+    .send({ name: "a".repeat(9000) })
+    .expect(413, { error: "Request too large." });
+});

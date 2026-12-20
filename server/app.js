@@ -1,11 +1,11 @@
 import express from "express";
 import mongoose from "mongoose";
 import { z } from "zod";
-import { categories, units } from "../shared/inventory.js";
+import { categories, limits, units } from "../shared/inventory.js";
 
 const fields = z.strictObject({
-  name: z.string().trim().min(1).max(60),
-  quantity: z.number().min(0.001).max(99999),
+  name: z.string().trim().min(1).max(limits.nameLength),
+  quantity: z.number().min(limits.minQuantity).max(limits.maxQuantity),
   unit: z.enum(units),
   category: z.enum(categories),
   expiry: z.iso.date().refine((value) => value >= "0001-01-01"),
@@ -20,7 +20,8 @@ export const Item = mongoose.model(
       category: { type: String, enum: categories, required: true },
       expiry: { type: String, required: true, index: true },
     },
-    { versionKey: false },
+    // Wait for the on-disk journal before acknowledging inventory changes.
+    { versionKey: false, writeConcern: { w: 1, j: true } },
   ),
 );
 export const app = express();
@@ -29,17 +30,21 @@ const route = "/api/items";
 app.get(route, async (req, res) =>
   res.json(await Item.find().sort({ expiry: 1, name: 1 })),
 );
+const messages = {
+  name: `Enter an item name of 1 to ${limits.nameLength} characters.`,
+  quantity: `Enter a quantity between ${limits.minQuantity} and ${limits.maxQuantity}.`,
+  category: "Choose a category from the list.",
+  unit: "Choose a unit from the list.",
+  expiry: "Enter a valid expiry date.",
+};
 function validate(req, res, next) {
   const result = fields.safeParse(req.body);
-  if (!result.success)
+  if (!result.success) {
+    const field = result.error.issues[0].path[0];
     return res
       .status(400)
-      .json({
-        error:
-          "Invalid " +
-          (result.error.issues[0].path[0] || "item") +
-          ". Check your details.",
-      });
+      .json({ error: messages[field] || "Invalid item fields." });
+  }
   req.item = result.data;
   next();
 }
@@ -89,7 +94,9 @@ export async function start(uri, seed = []) {
     await Item.insertMany(seed.map((item) => fields.parse(item)));
   const port = Number(process.env.PORT || 3000);
   const server = app.listen(port, "127.0.0.1", () =>
-    console.log("Chillist running at http://127.0.0.1:" + server.address().port),
+    console.log(
+      "Chillist running at http://127.0.0.1:" + server.address().port,
+    ),
   );
   return server;
 }
