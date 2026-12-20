@@ -5,7 +5,7 @@ import { categories, units } from "../shared/inventory.js";
 
 const fields = z.strictObject({
   name: z.string().trim().min(1).max(60),
-  quantity: z.number().positive().max(99999),
+  quantity: z.number().min(0.001).max(99999),
   unit: z.enum(units),
   category: z.enum(categories),
   expiry: z.iso.date().refine((value) => value >= "0001-01-01"),
@@ -88,7 +88,8 @@ export async function start(uri, seed = []) {
   if (seed.length)
     await Item.insertMany(seed.map((item) => fields.parse(item)));
   const port = Number(process.env.PORT || 3000);
-  return app.listen(port, "127.0.0.1", () =>
-    console.log("Chillist running at http://127.0.0.1:" + port),
+  const server = app.listen(port, "127.0.0.1", () =>
+    console.log("Chillist running at http://127.0.0.1:" + server.address().port),
   );
+  return server;
 }
