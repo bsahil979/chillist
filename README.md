@@ -24,11 +24,15 @@ Try editing the milk expiry to a week from today. It moves from **Use soon** to 
 
 ## Persistent storage and development
 
-Stop the demo with Ctrl+C. Start a local MongoDB service and run `npm start` after building. The default database is `mongodb://127.0.0.1:27017/chillist`. To use another database, set `MONGODB_URI` in the server process environment. Keep connection credentials out of source control. The server binds to loopback and accepts a `PORT` override.
+Stop the demo with Ctrl+C. For a personal inventory, run `npm run local` after building. This starts MongoDB on loopback, opens an initially empty inventory, and saves data in `~/.chillist/data` outside the repository. Stop with Ctrl+C and use the same command to reopen the inventory. This mode uses the same binary cache as the demo. Run one local instance at a time.
+
+To manage MongoDB separately, start a local MongoDB service and run `npm start` after building. The default database is `mongodb://127.0.0.1:27017/chillist`. To use another database, set `MONGODB_URI` in the server process environment. Keep connection credentials out of source control. The server binds to loopback and accepts a `PORT` override.
 
 For live frontend development, keep the API on port 3000 and run `npm run dev` in another terminal. Open the URL Vite prints. Vite proxies `/api` to Express. Rebuild to see frontend changes when using Express alone.
 
 ## How it works
+
+[Walk through an edit from React to MongoDB](docs/walkthrough.md) and try the failure cases.
 
 - **React and Vite** render a responsive inventory, name search, status counts, sorting by date or name, and add, edit and confirmation dialogs. See [the inventory](src/main.jsx) and [the form](src/Editor.jsx).
 - **Node.js and Express** serve the built client and [REST API](server/app.js). GET and POST use `/api/items`. PUT and DELETE use `/api/items/:id`. POST and PUT expect name, quantity, unit, category and expiry.
@@ -45,7 +49,7 @@ node tests/browser.js
 
 The [API tests](tests/api.test.js) use Node's test runner, Supertest and a temporary MongoDB process. They check date boundaries, leap years, CRUD, sorting, rejected updates, invalid IDs and malformed JSON. The [Playwright test](tests/browser.js) requires Google Chrome and starts a separate database and HTTP server on a free port. It checks the empty state, creation, edits, persistence across reload, search, cancellation and deletion.
 
-All three test groups and the Chrome workflow passed on Windows with Node 24.12. The screenshots were captured against the seeded demo at desktop and mobile widths. To regenerate them, start the demo on port 3000 and run the browser test in a second terminal with `CAPTURE=1` set in its environment.
+The [persistence test](tests/persistence.test.js) saves a document, restarts MongoDB on the same temporary directory and reads the document back. All four test groups and the Chrome workflow passed on Windows with Node 24.12. The screenshots were captured against the seeded demo at desktop and mobile widths. To regenerate them, start the demo on port 3000 and run the browser test in a second terminal with `CAPTURE=1` set in its environment.
 
 ## Scope and limitations
 

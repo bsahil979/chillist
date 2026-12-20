@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "start": "node server/start.js",
+    "local": "node server/local.js",
     "build": "vite build",
     "test": "node --test tests/*.test.js",
     "demo": "node server/demo.js"
