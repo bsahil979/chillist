@@ -4,7 +4,7 @@ Chillist helps a household decide what to use first when groceries are easy to f
 
 ![Desktop inventory ordered by expiry date](docs/inventory.png)
 
-[See the mobile view with Use soon selected](docs/mobile.png)
+[Mobile inventory](docs/mobile.png) · [Edit an item](docs/editor.png) · [Quantity validation](docs/validation.png) · [Recovery after deletion in another tab](docs/recovery.png)
 
 ## Run the demo
 
@@ -47,20 +47,22 @@ npm run build
 node tests/browser.js
 ```
 
-The [API tests](tests/api.test.js) use Node's test runner, Supertest and a temporary MongoDB process. They check date boundaries, leap years, CRUD, sorting, rejected updates, invalid IDs and malformed JSON. The [Playwright test](tests/browser.js) requires Google Chrome and starts a separate database and HTTP server on a free port. It checks the empty state, creation, edits, persistence across reload, search, cancellation and deletion.
+The [API tests](tests/api.test.js) use Node's test runner, Supertest and a temporary MongoDB process. They check date boundaries, leap years, CRUD, sorting, rejected updates, invalid IDs and malformed JSON. The [Playwright test](tests/browser.js) requires Google Chrome and starts a separate database and HTTP server on a free port. It checks the empty state, creation, edits, persistence across reload, search, cancellation, deletion, validation, sorting, expiry filtering and recovery after deletion in another tab.
 
-The [persistence test](tests/persistence.test.js) saves a document, restarts MongoDB on the same temporary directory and reads the document back. All four test groups and the Chrome workflow passed on Windows with Node 24.12. The screenshots were captured against the seeded demo at desktop and mobile widths. To regenerate them, start the demo on port 3000 and run the browser test in a second terminal with `CAPTURE=1` set in its environment.
+The [persistence test](tests/persistence.test.js) saves a document, restarts MongoDB on the same temporary directory and reads the document back. All five test groups and the Chrome workflow passed on Windows with Node 24.12. The desktop and mobile overviews use the seeded demo. The editor, validation and recovery screenshots use isolated browser test records. To regenerate them, start the demo on port 3000 and run the browser test in a second terminal with `CAPTURE=1` set in its environment.
 
 ## Scope and limitations
 
-This is a single local inventory without accounts or access controls. Keep it on a trusted machine. Filtering happens in memory and other tabs need a refresh to see changes. Dates are user-entered reminders. The app does not evaluate food safety or send background notifications.
+This is a single local inventory without accounts or access controls. Keep it on a trusted machine. Filtering happens in memory and other tabs normally need a refresh to see changes. If a save or delete returns 404, the app refreshes the list automatically. Dates are user-entered reminders. The app does not evaluate food safety or send background notifications.
 
 ## Code0 development log
 
-[Code0 (CodeZero) for VS Code](https://marketplace.visualstudio.com/items?itemName=frigga.code0), version 2.3.5, was installed and activated during development. The following checks were attempted while signed out. No AI suggestions or repository analysis were available from the extension. Codex assisted with implementation and testing.
+[Code0 for VS Code](https://marketplace.visualstudio.com/items?itemName=frigga.code0) v2.3.5 was used during the second development pass. The Functions view used Codex to name features. The graph and Git views helped check dependencies and changes. The separate chat review failed to start in the Windows sandbox. No chat suggestions were used. Codex also assisted directly with implementation and testing.
 
-| Development activity | Code0 experience | Independent check and outcome |
+| Activity | How Code0 helped | Independent verification and outcome |
 | --- | --- | --- |
-| Review the initial API commit before committing the React client | Git Tree opened a blank panel. | Git status and history confirmed that the API and demo were in 2f17a6d. The client was committed separately in 11ef28f. |
-| Trace the three-day cutoff while writing tests | Toggle Inline Blame was invoked on the shared date helper. No attribution appeared. | Git blame traced the rule to 2f17a6d. Tests confirmed that day three stays in Use soon and day four is Fresh. |
-| Check repository coverage for shared validation | Files and Show Indexing Status identified the sign-in requirement for the team graph. | A Git search confirmed that the editor and API import the same category and unit lists. Manual comparison found a quantity minimum mismatch. The API now matches the form and rejects 0.0001 in a regression test. |
+| Trace the API startup path | [Functions](docs/codezero-server.jpg) grouped the server files under Server Application and showed the demo and standard entry points converging on app.js. | Checked imports and the start function, including the newer local entry point absent from this snapshot. Kept validation in the common API and tested it with a real MongoDB process. |
+| Consolidate validation | The [file graph](docs/codezero-dependencies.jpg) showed four consumers of inventory.js, including Editor.jsx and app.js. | Compared the HTML and Zod rules. Moved name length and quantity limits into the shared module. The API accepts both endpoints of the range. Chrome blocks zero and displays the allowed range. |
+| Keep status badges and filters consistent | The graph linked main.jsx to inventory.js, which made it easy to trace where the same expiry decision was made twice. | Compared the badge condition with the shared status function. Both now use the same rule. Tested day three versus day four, then checked the filtered rows and badge colors in Chrome. |
+| Check database persistence changes | [Git Tree](docs/codezero-history.jpg) showed that the local storage entry point and restart test were one commit ahead of the indexed revision. | Compared the six changed files against origin/main. A repeated test exposed an intermittent missing record on immediate restart. Enabled journal acknowledgement and verified six consecutive successful runs. |
+| Review the release commit | Code0's [Write message](docs/codezero-message.jpg) used Codex to summarize the staged changes as “Improve inventory validation and recover from stale edits”. | Checked the staged diff, confirmed the two-tab workflow in Playwright and added details about persistence and tests in the [commit body](https://github.com/bsahil979/chillist/commit/ad9923d). |
