@@ -48,6 +48,10 @@ function food(item) {
   );
 }
 async function request(method = "GET", id = "", data) {
+  if (__BROWSER_DEMO__) {
+    const { browserRequest } = await import("./browserDemo.js");
+    return browserRequest(method, id, data);
+  }
   const response = await fetch("/api/items" + (id ? "/" + id : ""), {
     method,
     headers: { "Content-Type": "application/json" },
@@ -230,7 +234,12 @@ function App() {
           <img src="/groceries.svg" alt="" />
         </section>
         <div className="row heading">
-          <h2>Inventory</h2>
+          <div>
+            <h2>Inventory</h2>
+            {__BROWSER_DEMO__ && (
+              <small>Demo · Saved in this browser only</small>
+            )}
+          </div>
           <button
             className="primary"
             disabled={loading || !!(error && !modal)}

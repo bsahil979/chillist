@@ -1,10 +1,18 @@
 # Chillist
 
+[Open the live demo](https://chillist.vercel.app) · [Implementation walkthrough](docs/walkthrough.md)
+
 Chillist helps a household decide what to use first when groceries are easy to forget. Open **Use soon** to see items due today through three days from today. Expired items have their own filter so they stay separate from the planning list.
 
 ![Desktop inventory ordered by expiry date](docs/inventory.png)
 
-[Mobile inventory](docs/mobile.png) · [Edit an item](docs/editor.png) · [Quantity validation](docs/validation.png) · [Recovery after deletion in another tab](docs/recovery.png)
+[Live demo screenshot](docs/live.png) · [Mobile inventory](docs/mobile.png) · [Edit an item](docs/editor.png) · [Quantity validation](docs/validation.png) · [Recovery after deletion in another tab](docs/recovery.png)
+
+## Live demo and local app
+
+The [Vercel demo](https://chillist.vercel.app) starts with ten sample groceries. This deployment saves changes in the current browser using local storage. Clearing site data restores the samples. To evaluate the complete React, Express, Node.js and MongoDB workflow, use the local demo below.
+
+For a MongoDB-backed Vercel deployment, set a server-side `MONGODB_URI` environment variable and redeploy. Never expose the URI through a Vite client variable. The [API handlers](api/items.js) use [a shared connection](server/hosted.js) to the `chillist_demo` database. A secure HTTP-only cookie separates visitors. Demo records have a seven-day expiry index. Without a URI, the Vercel build uses the browser demo and the database endpoints return 503.
 
 ## Run the demo
 
@@ -49,11 +57,11 @@ node tests/browser.js
 
 The [API tests](tests/api.test.js) use Node's test runner, Supertest and a temporary MongoDB process. They check date boundaries, leap years, CRUD, sorting, rejected updates, invalid IDs and malformed JSON. The [Playwright test](tests/browser.js) requires Google Chrome and starts a separate database and HTTP server on a free port. It checks the empty state, creation, edits, persistence across reload, search, cancellation, deletion, validation, sorting, expiry filtering and recovery after deletion in another tab.
 
-The [persistence test](tests/persistence.test.js) saves a document, restarts MongoDB on the same temporary directory and reads the document back. All five test groups and the Chrome workflow passed on Windows with Node 24.12. The desktop and mobile overviews use the seeded demo. The editor, validation and recovery screenshots use isolated browser test records. To regenerate them, start the demo on port 3000 and run the browser test in a second terminal with `CAPTURE=1` set in its environment.
+The [persistence test](tests/persistence.test.js) saves a document, restarts MongoDB on the same temporary directory and reads the document back. The [hosted API test](tests/hosted.test.js) uses an isolated MongoDB process and two cookie sessions to check visitor separation. All six test groups and the Chrome workflow passed on Windows with Node 24.12. The desktop and mobile overviews use the seeded demo. The editor, validation and recovery screenshots use isolated browser test records. To regenerate them, start the demo on port 3000 and run the browser test in a second terminal with `CAPTURE=1` set in its environment.
 
 ## Scope and limitations
 
-This is a single local inventory without accounts or access controls. Keep it on a trusted machine. Filtering happens in memory and other tabs normally need a refresh to see changes. If a save or delete returns 404, the app refreshes the list automatically. Dates are user-entered reminders. The app does not evaluate food safety or send background notifications.
+The local server has a single inventory without accounts. Keep it on a trusted machine. The public demo is for sample groceries only. Filtering happens in memory and other tabs normally need a refresh to see changes. If a save or delete returns 404, the app refreshes the list automatically. Dates are user-entered reminders. The app does not evaluate food safety or send background notifications.
 
 ## Code0 development log
 

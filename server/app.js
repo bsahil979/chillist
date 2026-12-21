@@ -10,25 +10,35 @@ const fields = z.strictObject({
   category: z.enum(categories),
   expiry: z.iso.date().refine((value) => value >= "0001-01-01"),
 });
-export const Item = mongoose.model(
-  "Item",
-  new mongoose.Schema(
-    {
-      name: { type: String, required: true },
-      quantity: { type: Number, required: true },
-      unit: { type: String, enum: units, required: true },
-      category: { type: String, enum: categories, required: true },
-      expiry: { type: String, required: true, index: true },
-    },
-    // Wait for the on-disk journal before acknowledging inventory changes.
-    { versionKey: false, writeConcern: { w: 1, j: true } },
-  ),
+const itemSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true },
+    quantity: { type: Number, required: true },
+    unit: { type: String, enum: units, required: true },
+    category: { type: String, enum: categories, required: true },
+    expiry: { type: String, required: true, index: true },
+    owner: { type: String, select: false },
+    createdAt: { type: Date, default: Date.now, select: false },
+  },
+  // Wait for the on-disk journal before acknowledging inventory changes.
+  { versionKey: false, writeConcern: { w: 1, j: true } },
 );
+itemSchema.index(
+  { createdAt: 1 },
+  {
+    expireAfterSeconds: 604800,
+    partialFilterExpression: { owner: { $exists: true } },
+  },
+);
+export const Item = mongoose.model("Item", itemSchema);
 export const app = express();
 app.use(express.json({ limit: "8kb" }));
 const route = "/api/items";
+function scope(req) {
+  return { owner: req.inventoryOwner ?? { $exists: false } };
+}
 app.get(route, async (req, res) =>
-  res.json(await Item.find().sort({ expiry: 1, name: 1 })),
+  res.json(await Item.find(scope(req)).sort({ expiry: 1, name: 1 })),
 );
 const messages = {
   name: `Enter an item name of 1 to ${limits.nameLength} characters.`,
@@ -48,19 +58,24 @@ function validate(req, res, next) {
   req.item = result.data;
   next();
 }
-app.post(route, validate, async (req, res) =>
-  res.status(201).json(await Item.create(req.item)),
-);
+app.post(route, validate, async (req, res) => {
+  const item = await Item.create({ ...req.item, owner: req.inventoryOwner });
+  res.status(201).json({ ...req.item, _id: item._id });
+});
 app.param("id", (req, res, next, id) => {
   if (!mongoose.isObjectIdOrHexString(id))
     return res.status(400).json({ error: "Invalid item ID." });
   next();
 });
 app.put(route + "/:id", validate, async (req, res) => {
-  const item = await Item.findByIdAndUpdate(req.params.id, req.item, {
-    returnDocument: "after",
-    runValidators: true,
-  });
+  const item = await Item.findOneAndUpdate(
+    { _id: req.params.id, ...scope(req) },
+    req.item,
+    {
+      returnDocument: "after",
+      runValidators: true,
+    },
+  );
   if (!item)
     return res
       .status(404)
@@ -68,7 +83,7 @@ app.put(route + "/:id", validate, async (req, res) => {
   res.json(item);
 });
 app.delete(route + "/:id", async (req, res) => {
-  if (!(await Item.findByIdAndDelete(req.params.id)))
+  if (!(await Item.findOneAndDelete({ _id: req.params.id, ...scope(req) })))
     return res
       .status(404)
       .json({ error: "Item already removed. Refresh the list." });
